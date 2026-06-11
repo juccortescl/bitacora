@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bitácora — Banda Sonora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-net: #ffffff;
+    --bg-body: #f5f4f0;
+    --bg-panel: #ffffff;
+    --bg-player: #2C2C2A;
+    --border: #D3D1C7;
+    --border-mid: #B4B2A9;
+    --border-dark: #888780;
+    --text-primary: #2C2C2A;
+    --text-secondary: #5F5E5A;
+    --text-muted: #B4B2A9;
+    --text-player: #D3D1C7;
+    --text-player-sub: #888780;
+    --accent-ok: #639922;
+    --accent-err: #E24B4A;
+    --mono: 'Share Tech Mono', monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-net: #1a1a18;
+      --bg-body: #111110;
+      --bg-panel: #2C2C2A;
+      --bg-player: #0a0a09;
+      --border: #444441;
+      --border-mid: #5F5E5A;
+      --border-dark: #888780;
+      --text-primary: #D3D1C7;
+      --text-secondary: #B4B2A9;
+      --text-muted: #5F5E5A;
+      --text-player: #D3D1C7;
+      --text-player-sub: #888780;
+    }
+  }
+
+  html, body {
+    min-height: 100%;
+    background: var(--bg-body);
+    font-family: var(--mono);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .page {
+    max-width: 640px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+
+  /* ── NET AREA ── */
+  .net-area {
+    background: var(--bg-net);
+    padding: 1rem 1.25rem 0.75rem;
+  }
+
+  #netCanvas {
+    width: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* ── CONTROLS ── */
+  .controls {
+    background: var(--bg-body);
+    padding: 1.25rem;
+  }
+
+  .project-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 0.5px solid var(--border-dark);
+    border-radius: 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-primary);
+    padding: 4px 0 6px;
+    margin-bottom: 1.5rem;
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  .project-input::placeholder { color: var(--text-muted); }
+
+  /* ── DIALS ── */
+  .dials-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 52px;
+    margin-bottom: 1.25rem;
+  }
+
+  .dial-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .dial-label {
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 1.5px;
+    text-transform: lowercase;
+  }
+
+  canvas.dial {
+    display: block;
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  canvas.dial:active { cursor: grabbing; }
+
+  .dial-val {
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-align: center;
+    min-height: 16px;
+    letter-spacing: .5px;
+  }
+
+  /* ── PLAYER ── */
+  .player-strip {
+    background: var(--bg-player);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .play-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #888780;
+    background: transparent;
+    color: var(--text-player);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0;
+    -webkit-appearance: none;
+  }
+
+  .play-btn:active { border-color: var(--text-player); }
+
+  .play-btn svg { width: 14px; height: 14px; fill: var(--text-player); }
+
+  .player-meta { flex: 1; overflow: hidden; }
+
+  .np-title {
+    font-size: 12px;
+    color: var(--text-player);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+  }
+
+  .np-sub {
+    font-size: 10px;
+    color: var(--text-player-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .prog-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 110px;
+    flex-shrink: 0;
+  }
+
+  .t-sm {
+    font-size: 10px;
+    color: var(--text-player-sub);
+    min-width: 26px;
+  }
+
+  .prog-bg {
+    flex: 1;
+    height: 2px;
+    background: #444441;
+    border-radius: 1px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .prog-fill {
+    height: 100%;
+    background: #888780;
+    border-radius: 1px;
+    width: 0%;
+    transition: width .5s linear;
+    pointer-events: none;
+  }
+
+  .err-msg {
+    font-size: 10px;
+    color: var(--accent-err);
+    min-height: 16px;
+    margin-bottom: .4rem;
+    line-height: 1.5;
+  }
+
+  .err-msg a { color: var(--accent-ok); }
+
+  /* ── TRACK PANEL ── */
+  .track-panel {
+    background: var(--bg-panel);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    margin-bottom: .75rem;
+  }
+
+  .track-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: .75rem;
+  }
+
+  .track-id {
+    font-size: 11px;
+    color: var(--border-dark);
+    min-width: 52px;
+  }
+
+  .phase-pill {
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border-mid);
+    color: var(--text-secondary);
+    background: transparent;
+    font-family: var(--mono);
+  }
+
+  .track-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .track-fields input,
+  .track-select,
+  .track-memo,
+  .drive-input {
+    background: transparent;
+    border: none;
+    border-bottom: 0.5px solid var(--border);
+    border-radius: 0;
+    font-size: 13px;
+    color: var(--text-primary);
+    padding: 4px 0 5px;
+    outline: none;
+    width: 100%;
+    font-family: var(--mono);
+    -webkit-appearance: none;
+  }
+
+  .track-fields input::placeholder,
+  .drive-input::placeholder { color: var(--text-muted); }
+
+  .track-select {
+    width: 100%;
+    margin-bottom: 8px;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .track-memo {
+    resize: vertical;
+    min-height: 52px;
+    padding: 5px 0;
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  .audio-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .file-label {
+    font-size: 11px;
+    color: var(--border-dark);
+    cursor: pointer;
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 9px;
+    white-space: nowrap;
+    transition: border-color .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .file-label:active { border-color: var(--border-dark); }
+  .file-label.loaded { border-color: var(--accent-ok); color: var(--accent-ok); }
+
+  .drive-input {
+    flex: 1;
+    font-size: 12px;
+  }
+
+  .drive-st {
+    font-size: 12px;
+    min-width: 16px;
+    color: var(--text-muted);
+  }
+  .drive-st.ok { color: var(--accent-ok); }
+  .drive-st.err { color: var(--accent-err); }
+
+  /* ── BOTTOM ── */
+  .btn-full {
+    width: 100%;
+    padding: 9px;
+    font-size: 12px;
+    font-family: var(--mono);
+    background: transparent;
+    border: 0.5px solid var(--border-dark);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    letter-spacing: 1px;
+    margin-top: .25rem;
+    -webkit-appearance: none;
+  }
+
+  .btn-full:active { border-color: var(--text-primary); color: var(--text-primary); }
+
+  .resumen {
+    background: var(--bg-player);
+    border-radius: 8px;
+    padding: 1rem;
+    font-size: 11px;
+    color: var(--text-player);
+    line-height: 1.9;
+    white-space: pre-wrap;
+    display: none;
+    margin-top: .75rem;
+    word-break: break-word;
+  }
+
+  .resumen.vis { display: block; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="net-area">
+    <canvas id="netCanvas" height="200"></canvas>
+  </div>
+
+  <div class="controls">
+    <input class="project-input" id="projectName" placeholder="— nombre del proyecto —" autocomplete="off" autocorrect="off" spellcheck="false">
+
+    <div class="dials-row">
+      <div class="dial-unit">
+        <div class="dial-label">sintonía</div>
+        <canvas class="dial" id="dialTune" width="84" height="84"></canvas>
+        <div class="dial-val" id="tuneVal">nodo 01</div>
+      </div>
+      <div class="dial-unit">
+        <div class="dial-label">volumen</div>
+        <canvas class="dial" id="dialVol" width="64" height="64"></canvas>
+        <div class="dial-val" id="volVal">80%</div>
+      </div>
+    </div>
+
+    <div class="player-strip">
+      <button class="play-btn" id="playBtn" onclick="togglePlay()" aria-label="Reproducir o pausar">
+        <!-- play icon -->
+        <svg id="playIcon" viewBox="0 0 16 16"><polygon points="4,2 13,8 4,14"/></svg>
+      </button>
+      <div class="player-meta">
+        <div class="np-title" id="npTitle">nodo sin canción</div>
+        <div class="np-sub"  id="npSub">carga un archivo de audio</div>
+      </div>
+      <div class="prog-wrap">
+        <span class="t-sm" id="tEl">0:00</span>
+        <div class="prog-bg" id="progBg"><div class="prog-fill" id="progFill"></div></div>
+        <span class="t-sm" id="tDur">0:00</span>
+      </div>
+    </div>
+    <div class="err-msg" id="errMsg"></div>
+
+    <div class="track-panel">
+      <div class="track-head">
+        <span class="track-id" id="trkId">nodo 01</span>
+        <span class="phase-pill" id="phasePill">fase</span>
+      </div>
+      <div class="track-fields">
+        <input id="fTitle"  placeholder="canción" autocomplete="off" autocorrect="off">
+        <input id="fArtist" placeholder="artista"  autocomplete="off" autocorrect="off">
+      </div>
+      <select class="track-select" id="fPhase">
+        <option value="">— momento del proyecto —</option>
+        <option>Investigación inicial</option>
+        <option>Definición del problema</option>
+        <option>Ideación / bocetos</option>
+        <option>Prototipado</option>
+        <option>Presentación final</option>
+        <option>Reflexión post-entrega</option>
+      </select>
+      <textarea class="track-memo" id="fMemo" placeholder="¿qué evoca esta canción en este momento del proceso?"></textarea>
+      <div class="audio-row">
+        <label class="file-label" id="fileLabel" for="fileInput">↑ cargar archivo</label>
+        <input type="file" id="fileInput" accept="audio/*" style="display:none">
+        <input class="drive-input" id="fDrive" placeholder="o link de google drive…" autocomplete="off" autocorrect="off" spellcheck="false">
+        <span class="drive-st" id="driveSt">—</span>
+      </div>
+    </div>
+
+    <button class="btn-full" onclick="verBitacora()">ver bitácora completa ↗</button>
+    <div class="resumen" id="resumen"></div>
+  </div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════
+   DATA
+══════════════════════════════════ */
+const PHASES = ['Investigación inicial','Definición del problema','Ideación / bocetos','Prototipado','Presentación final'];
+const FREQS  = ['88.3','92.7','96.1','100.5','104.9'];
+let songs = PHASES.map(p => ({ title:'', artist:'', phase:p, memo:'', driveId:'', blobUrl:'', fileName:'' }));
+let cur = 0;
+const audio = new Audio();
+audio.volume = 0.8;
+let progInt = null;
+
+/* ══════════════════════════════════
+   NETWORK
+══════════════════════════════════ */
+const netCanvas = document.getElementById('netCanvas');
+const nctx = netCanvas.getContext('2d');
+let nodes = [], extraNodes = [], edges = [];
+let animFrame = null, pulse = 0;
+
+function seededRand(s) { let v=s; return () => { v=(v*16807)%2147483647; return (v-1)/2147483646; }; }
+
+function initNet() {
+  const W = netCanvas.offsetWidth || 640;
+  netCanvas.width  = W * window.devicePixelRatio;
+  netCanvas.height = 200 * window.devicePixelRatio;
+  netCanvas.style.height = '200px';
+  nctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  const rng = seededRand(137);
+  nodes = [
+    {x:W*.10, y:130}, {x:W*.26, y:55}, {x:W*.50, y:148},
+    {x:W*.74, y:48},  {x:W*.90, y:128}
+  ].map((p,i) => ({...p, i}));
+  extraNodes = [];
+  for (let i=0; i<22; i++) extraNodes.push({ x: W*.02+rng()*(W*.96), y: 8+rng()*184 });
+  const all = [...nodes, ...extraNodes];
+  edges = [];
+  for (let i=0; i<5; i++) for (let j=i+1; j<5; j++) edges.push({a:i, b:j, main:true});
+  extraNodes.forEach((e,ei) => {
+    const dists = all.map((n,ni) => ({ni, d:Math.hypot(n.x-e.x, n.y-e.y)}))
+      .filter(x => x.ni !== 5+ei).sort((a,b) => a.d-b.d);
+    const count = 1 + (rng()>.55?1:0) + (rng()>.75?1:0);
+    for (let k=0; k<Math.min(count,dists.length); k++)
+      if (dists[k].d < W*.32) edges.push({a:5+ei, b:dists[k].ni, main:false});
+  });
+  cancelAnimationFrame(animFrame);
+  animate();
+}
+
+function getNode(i) { return i<5 ? nodes[i] : extraNodes[i-5]; }
+
+function animate() { pulse = (pulse+.016)%(Math.PI*2); drawNet(); animFrame = requestAnimationFrame(animate); }
+
+function drawNet() {
+  const W = netCanvas.offsetWidth, H = 200;
+  nctx.clearRect(0,0,W,H);
+  const dk = window.matchMedia('(prefers-color-scheme:dark)').matches;
+
+  edges.forEach(e => {
+    const a = getNode(e.a), b = getNode(e.b);
+    if (!a||!b) return;
+    const isAct = e.main && (e.a===cur || e.b===cur);
+    const ox = (b.y-a.y)*.15*(e.a%2===0?1:-1);
+    const oy = -(b.x-a.x)*.12*(e.b%2===0?1:-1);
+    nctx.beginPath();
+    nctx.moveTo(a.x, a.y);
+    nctx.quadraticCurveTo((a.x+b.x)/2+ox, (a.y+b.y)/2+oy, b.x, b.y);
+    nctx.strokeStyle = dk
+      ? (isAct ? 'rgba(200,198,190,.55)' : e.main ? 'rgba(120,118,110,.22)' : 'rgba(90,88,82,.10)')
+      : (isAct ? 'rgba(44,44,42,.70)'    : e.main ? 'rgba(44,44,42,.18)'    : 'rgba(44,44,42,.07)');
+    nctx.lineWidth = e.main ? (isAct?1.2:.6) : (isAct?.7:.35);
+    nctx.stroke();
+  });
+
+  extraNodes.forEach(n => {
+    nctx.beginPath();
+    nctx.arc(n.x, n.y, 1.8+Math.sin(pulse)*.3, 0, Math.PI*2);
+    nctx.fillStyle = dk ? 'rgba(160,158,150,.30)' : 'rgba(44,44,42,.18)';
+    nctx.fill();
+  });
+
+  nodes.forEach((n,i) => {
+    const act = i===cur, r = act ? 7+Math.sin(pulse)*1.2 : 4.5;
+    if (act) {
+      nctx.beginPath(); nctx.arc(n.x,n.y, r+7+Math.sin(pulse)*1.5, 0, Math.PI*2);
+      nctx.strokeStyle = dk?'rgba(200,198,190,.18)':'rgba(44,44,42,.10)'; nctx.lineWidth=.5; nctx.stroke();
+      nctx.beginPath(); nctx.arc(n.x,n.y, r+3, 0, Math.PI*2);
+      nctx.strokeStyle = dk?'rgba(200,198,190,.32)':'rgba(44,44,42,.20)'; nctx.lineWidth=.5; nctx.stroke();
+    }
+    nctx.beginPath(); nctx.arc(n.x,n.y, r, 0, Math.PI*2);
+    nctx.fillStyle = act ? (dk?'#C8C6BE':'#2C2C2A') : (dk?'rgba(160,158,150,.35)':'rgba(44,44,42,.22)');
+    nctx.fill();
+    const s = songs[i];
+    nctx.font = `11px 'Share Tech Mono', monospace`;
+    nctx.fillStyle = act ? (dk?'#C8C6BE':'#2C2C2A') : (dk?'#888780':'#5F5E5A');
+    nctx.textAlign = 'center';
+    const label = s.title ? s.title.substring(0,15) : FREQS[i];
+    const ly = n.y + r + (act?16:13);
+    if (ly < H-2) nctx.fillText(label, n.x, ly);
+  });
+}
+
+netCanvas.addEventListener('click', e => {
+  const rect = netCanvas.getBoundingClientRect();
+  const mx = (e.clientX-rect.left), my = (e.clientY-rect.top);
+  nodes.forEach((n,i) => { if (Math.hypot(n.x-mx, n.y-my)<18) goTo(i); });
+});
+
+/* ══════════════════════════════════
+   DIALS
+══════════════════════════════════ */
+const DMIN = -135, DMAX = 135;
+let tuneAngle = DMIN;
+let volAngle  = Math.round(DMIN + (DMAX-DMIN)*.8);
+
+function drawDial(canvas, angle, size) {
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== size*dpr) {
+    canvas.width  = size*dpr;
+    canvas.height = size*dpr;
+    canvas.style.width  = size+'px';
+    canvas.style.height = size+'px';
+  }
+  const c = canvas.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cx = size/2, cy = size/2, R = size/2-4;
+  const dk = window.matchMedia('(prefers-color-scheme:dark)').matches;
+  c.clearRect(0,0,size,size);
+
+  c.beginPath(); c.arc(cx,cy,R,0,Math.PI*2);
+  c.fillStyle   = dk ? '#1a1a18' : '#efefed';
+  c.strokeStyle = dk ? 'rgba(160,158,150,.25)' : 'rgba(44,44,42,.18)';
+  c.lineWidth = .8; c.fill(); c.stroke();
+
+  for (let i=0; i<=24; i++) {
+    const a = (DMIN+(DMAX-DMIN)*(i/24))*(Math.PI/180)+(Math.PI/2);
+    const big = i%6===0;
+    const inner = R-(big?8:4);
+    c.beginPath();
+    c.moveTo(cx+Math.cos(a)*inner, cy+Math.sin(a)*inner);
+    c.lineTo(cx+Math.cos(a)*(R-1), cy+Math.sin(a)*(R-1));
+    c.strokeStyle = dk ? 'rgba(140,138,130,.35)' : 'rgba(44,44,42,.20)';
+    c.lineWidth = big?.8:.4; c.stroke();
+  }
+
+  const arcS = (DMIN*(Math.PI/180))+(Math.PI/2);
+  const arcE = (angle*(Math.PI/180))+(Math.PI/2);
+  c.beginPath(); c.arc(cx,cy, R-10, arcS, arcE);
+  c.strokeStyle = dk ? 'rgba(180,178,170,.45)' : 'rgba(44,44,42,.35)';
+  c.lineWidth = 2; c.stroke();
+
+  const iR = R-6;
+  c.beginPath(); c.arc(cx,cy,iR,0,Math.PI*2);
+  c.fillStyle   = dk ? '#2C2C2A' : '#e8e7e3';
+  c.strokeStyle = dk ? 'rgba(160,158,150,.20)' : 'rgba(44,44,42,.12)';
+  c.lineWidth = .5; c.fill(); c.stroke();
+
+  const la = (angle*(Math.PI/180))+(Math.PI/2);
+  c.beginPath();
+  c.moveTo(cx+Math.cos(la)*(iR-14), cy+Math.sin(la)*(iR-14));
+  c.lineTo(cx+Math.cos(la)*(iR-2),  cy+Math.sin(la)*(iR-2));
+  c.strokeStyle = dk ? '#C8C6BE' : '#2C2C2A';
+  c.lineWidth = 2; c.lineCap = 'round'; c.stroke();
+
+  c.beginPath(); c.arc(cx,cy,3,0,Math.PI*2);
+  c.fillStyle = dk ? 'rgba(160,158,150,.5)' : 'rgba(44,44,42,.3)';
+  c.fill();
+}
+
+function angleFromEvent(e, canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = rect.left+rect.width/2, cy = rect.top+rect.height/2;
+  const ex = e.touches ? e.touches[0].clientX : e.clientX;
+  const ey = e.touches ? e.touches[0].clientY : e.clientY;
+  return Math.atan2(ey-cy, ex-cx)*(180/Math.PI)-90;
+}
+
+function makeDial(canvas, onMove, onEnd) {
+  let dragging=false, lastA=0;
+  const start = e => { dragging=true; lastA=angleFromEvent(e,canvas); e.preventDefault(); };
+  const move  = e => {
+    if (!dragging) return;
+    let a = angleFromEvent(e,canvas);
+    let d = a-lastA;
+    if (d>180) d-=360; if (d<-180) d+=360;
+    lastA = a;
+    onMove(d);
+    e.preventDefault();
+  };
+  const end = () => { if (dragging) { dragging=false; if(onEnd) onEnd(); } };
+  canvas.addEventListener('mousedown',  start);
+  canvas.addEventListener('touchstart', start, {passive:false});
+  document.addEventListener('mousemove',  move);
+  document.addEventListener('touchmove',  move, {passive:false});
+  document.addEventListener('mouseup',  end);
+  document.addEventListener('touchend', end);
+}
+
+function snapTune() {
+  const pct = (tuneAngle-DMIN)/(DMAX-DMIN);
+  const idx  = Math.min(4, Math.max(0, Math.round(pct*4)));
+  tuneAngle  = DMIN+(DMAX-DMIN)*(idx/4);
+  drawDial(document.getElementById('dialTune'), tuneAngle, 84);
+  document.getElementById('tuneVal').textContent = `nodo 0${idx+1}`;
+  if (idx !== cur) goTo(idx);
+}
+
+makeDial(
+  document.getElementById('dialTune'),
+  delta => {
+    tuneAngle = Math.max(DMIN, Math.min(DMAX, tuneAngle+delta));
+    drawDial(document.getElementById('dialTune'), tuneAngle, 84);
+    const pct = (tuneAngle-DMIN)/(DMAX-DMIN);
+    const idx = Math.min(4, Math.max(0, Math.round(pct*4)));
+    document.getElementById('tuneVal').textContent = `nodo 0${idx+1}`;
+  },
+  snapTune
+);
+
+makeDial(
+  document.getElementById('dialVol'),
+  delta => {
+    volAngle = Math.max(DMIN, Math.min(DMAX, volAngle+delta));
+    const pct = (volAngle-DMIN)/(DMAX-DMIN);
+    audio.volume = pct;
+    document.getElementById('volVal').textContent = Math.round(pct*100)+'%';
+    drawDial(document.getElementById('dialVol'), volAngle, 64);
+  },
+  null
+);
+
+drawDial(document.getElementById('dialTune'), tuneAngle, 84);
+drawDial(document.getElementById('dialVol'),  volAngle,  64);
+
+/* ══════════════════════════════════
+   AUDIO
+══════════════════════════════════ */
+function driveId(url)  { const m=url.match(/[-\w]{25,}/); return m?m[0]:null; }
+function driveUrl(id)  { return `https://drive.google.com/uc?export=download&id=${id}&confirm=t`; }
+function fmt(s)        { if (!isFinite(s)) return '0:00'; return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`; }
+
+document.getElementById('fileInput').addEventListener('change', function() {
+  const file = this.files[0]; if (!file) return;
+  if (songs[cur].blobUrl) URL.revokeObjectURL(songs[cur].blobUrl);
+  songs[cur].blobUrl   = URL.createObjectURL(file);
+  songs[cur].fileName  = file.name.replace(/\.[^.]+$/,'');
+  if (!songs[cur].title) { songs[cur].title = songs[cur].fileName; document.getElementById('fTitle').value = songs[cur].title; }
+  const fl = document.getElementById('fileLabel');
+  fl.textContent = '✓ '+file.name.substring(0,18); fl.classList.add('loaded');
+  songs[cur].driveId = '';
+  document.getElementById('fDrive').value = '';
+  document.getElementById('driveSt').textContent = '—'; document.getElementById('driveSt').className = 'drive-st';
+  document.getElementById('errMsg').textContent = '';
+  audio.dataset.tid = '';
+  updatePlayerMeta(); drawNet();
+  autoPlay();
+});
+
+document.getElementById('fDrive').addEventListener('input', function() {
+  const v = this.value.trim();
+  const st = document.getElementById('driveSt');
+  const id = driveId(v);
+  songs[cur].driveId = id||'';
+  st.textContent = id?'✓':v?'✗':'—';
+  st.className = 'drive-st '+(id?'ok':v?'err':'');
+  if (id) { audio.dataset.tid=''; autoPlay(); }
+});
+
+document.getElementById('progBg').addEventListener('click', function(e) {
+  if (!audio.duration) return;
+  const r = this.getBoundingClientRect();
+  audio.currentTime = ((e.clientX-r.left)/r.width)*audio.duration;
+});
+
+function autoPlay() {
+  const s = songs[cur];
+  const src = s.blobUrl || (s.driveId ? driveUrl(s.driveId) : null);
+  if (!src) return;
+  audio.pause(); clearInterval(progInt);
+  audio.src = src; audio.dataset.tid = src; audio.load();
+  audio.play()
+    .then(()  => { setPlayIcon(true); startProg(); document.getElementById('errMsg').textContent=''; })
+    .catch(()  => {
+      const s2 = songs[cur];
+      document.getElementById('errMsg').innerHTML = s2.driveId
+        ? `drive bloqueó — <a href="${driveUrl(s2.driveId)}" target="_blank">abrir ↗</a>`
+        : '';
+      setPlayIcon(false);
+    });
+}
+
+function togglePlay() {
+  const s = songs[cur];
+  const src = s.blobUrl || (s.driveId ? driveUrl(s.driveId) : null);
+  if (!src) { document.getElementById('errMsg').textContent='carga un archivo primero'; setTimeout(()=>document.getElementById('errMsg').textContent='',3000); return; }
+  if (audio.paused) {
+    if (audio.dataset.tid !== src) { audio.src=src; audio.dataset.tid=src; audio.load(); }
+    audio.play().then(()=>{ setPlayIcon(true); startProg(); }).catch(()=>setPlayIcon(false));
+  } else {
+    audio.pause(); setPlayIcon(false); clearInterval(progInt);
+  }
+}
+
+function startProg() {
+  clearInterval(progInt);
+  progInt = setInterval(()=>{
+    if (!audio.duration) return;
+    document.getElementById('progFill').style.width = (audio.currentTime/audio.duration*100)+'%';
+    document.getElementById('tEl').textContent  = fmt(audio.currentTime);
+    document.getElementById('tDur').textContent = fmt(audio.duration);
+  }, 500);
+}
+
+function setPlayIcon(playing) {
+  const svg = document.getElementById('playIcon');
+  svg.innerHTML = playing
+    ? '<rect x="3" y="2" width="3.5" height="12"/><rect x="9.5" y="2" width="3.5" height="12"/>'
+    : '<polygon points="4,2 13,8 4,14"/>';
+}
+
+audio.addEventListener('ended', ()=>{ setPlayIcon(false); clearInterval(progInt); });
+audio.addEventListener('error', ()=>{
+  setPlayIcon(false); clearInterval(progInt);
+  const s = songs[cur];
+  if (s.driveId) document.getElementById('errMsg').innerHTML = `drive requiere permiso público — <a href="${driveUrl(s.driveId)}" target="_blank">abrir ↗</a>`;
+  else document.getElementById('errMsg').textContent = 'error al reproducir el archivo';
+});
+
+/* ══════════════════════════════════
+   UI SYNC
+══════════════════════════════════ */
+function updatePlayerMeta() {
+  const s = songs[cur];
+  document.getElementById('npTitle').textContent = s.title || 'nodo sin canción';
+  document.getElementById('npSub').textContent   = s.artist || (s.blobUrl||s.driveId ? 'audio listo' : 'carga un archivo de audio');
+}
+
+function loadUI() {
+  const s = songs[cur];
+  document.getElementById('trkId').textContent      = `nodo 0${cur+1}`;
+  document.getElementById('phasePill').textContent  = s.phase || PHASES[cur];
+  document.getElementById('fTitle').value   = s.title;
+  document.getElementById('fArtist').value  = s.artist;
+  document.getElementById('fPhase').value   = s.phase;
+  document.getElementById('fMemo').value    = s.memo;
+  document.getElementById('fDrive').value   = s.driveId ? `https://drive.google.com/file/d/${s.driveId}/view` : '';
+  const st = document.getElementById('driveSt');
+  st.textContent = s.driveId?'✓':'—'; st.className = 'drive-st '+(s.driveId?'ok':'');
+  const fl = document.getElementById('fileLabel');
+  if (s.blobUrl) { fl.textContent='✓ '+s.fileName.substring(0,16); fl.classList.add('loaded'); }
+  else { fl.textContent='↑ cargar archivo'; fl.classList.remove('loaded'); }
+  updatePlayerMeta();
+  document.getElementById('errMsg').textContent = '';
+  document.getElementById('progFill').style.width = '0%';
+  document.getElementById('tEl').textContent  = '0:00';
+  document.getElementById('tDur').textContent = '0:00';
+}
+
+function save() {
+  songs[cur].title  = document.getElementById('fTitle').value;
+  songs[cur].artist = document.getElementById('fArtist').value;
+  songs[cur].phase  = document.getElementById('fPhase').value || PHASES[cur];
+  songs[cur].memo   = document.getElementById('fMemo').value;
+}
+
+function goTo(i) {
+  save();
+  audio.pause(); setPlayIcon(false); clearInterval(progInt); audio.dataset.tid='';
+  cur = i;
+  tuneAngle = DMIN+(DMAX-DMIN)*(i/4);
+  drawDial(document.getElementById('dialTune'), tuneAngle, 84);
+  document.getElementById('tuneVal').textContent = `nodo 0${i+1}`;
+  loadUI(); drawNet();
+  const s = songs[cur];
+  if (s.blobUrl || s.driveId) autoPlay();
+}
+
+['fTitle','fArtist'].forEach(id => {
+  document.getElementById(id).addEventListener('input', ()=>{ save(); updatePlayerMeta(); drawNet(); });
+});
+document.getElementById('fPhase').addEventListener('change', ()=>{ save(); document.getElementById('phasePill').textContent = document.getElementById('fPhase').value||PHASES[cur]; });
+document.getElementById('fMemo').addEventListener('input', ()=>save());
+
+function verBitacora() {
+  save();
+  const proj = document.getElementById('projectName').value || '(sin título)';
+  const w = document.getElementById('resumen');
+  let t = `bitácora — banda sonora\n${'─'.repeat(32)}\nproyecto: ${proj}\n\n`;
+  songs.forEach((s,i) => {
+    t += `nodo 0${i+1} · ${FREQS[i]} mhz\n`;
+    t += `  ${s.title||'(pendiente)'}${s.artist?' — '+s.artist:''}\n`;
+    t += `  fase: ${s.phase||PHASES[i]}\n`;
+    if (s.driveId) t += `  audio: drive.google.com/file/d/${s.driveId}/view\n`;
+    if (s.blobUrl) t += `  audio: archivo local\n`;
+    if (s.memo)    t += `  "${s.memo}"\n`;
+    t += '\n';
+  });
+  w.textContent = t;
+  w.classList.toggle('vis');
+}
+
+/* ══════════════════════════════════
+   INIT
+══════════════════════════════════ */
+window.addEventListener('resize', initNet);
+initNet();
+</script>
+</body>
+</html>
